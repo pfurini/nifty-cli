@@ -1,0 +1,4 @@
+.tokensave
+src/__codegen__/
+.env
+*.tsbuildinfo
