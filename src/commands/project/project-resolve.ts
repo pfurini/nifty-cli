@@ -27,7 +27,14 @@ export async function resolveProjectId(
           query: { offset: String(offset), limit: String(limit) },
         }),
       )
-      return { items: data.items, hasMore: data.hasMore }
+      // Spec says `items`, but the live API returns `projects`. Accept either.
+      const raw = data as
+        & { items?: ProjectResponse[]; projects?: ProjectResponse[] }
+        & { hasMore: boolean }
+      return {
+        items: raw.items ?? raw.projects ?? [],
+        hasMore: raw.hasMore,
+      }
     },
   )
   const upper = input.toUpperCase()
