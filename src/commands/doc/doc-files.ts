@@ -31,7 +31,7 @@ export const docFilesCommand = new Command()
         )
       }
 
-      const files = await fetchAllItems<FileFullResponse>(
+      const allFiles = await fetchAllItems<FileFullResponse>(
         async (offset, limit) => {
           const data = await unwrapSdk(
             fileApiControllerGetFiles({
@@ -50,6 +50,12 @@ export const docFilesCommand = new Command()
             hasMore: data.hasMore ?? false,
           }
         },
+      )
+      // The API ignores the `doc_id` query param and returns the
+      // project-wide list — filter client-side so callers actually get the
+      // document's files.
+      const files = allFiles.filter((f) =>
+        (f as Record<string, unknown>).document === docId
       )
 
       if (options.json) {

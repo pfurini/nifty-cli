@@ -33,7 +33,7 @@ export const taskFilesCommand = new Command()
         )
       }
 
-      const files = await fetchAllItems<FileFullResponse>(
+      const allFiles = await fetchAllItems<FileFullResponse>(
         async (offset, limit) => {
           const data = await unwrapSdk(
             fileApiControllerGetFiles({
@@ -52,6 +52,12 @@ export const taskFilesCommand = new Command()
             hasMore: data.hasMore ?? false,
           }
         },
+      )
+      // The API ignores the `task_id` query param and returns the
+      // project-wide list — filter client-side so callers actually get the
+      // task's files.
+      const files = allFiles.filter((f) =>
+        (f as Record<string, unknown>).task === taskId
       )
 
       if (options.json) {

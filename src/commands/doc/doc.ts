@@ -1,5 +1,7 @@
 import { Command } from "@cliffy/command"
 
+import { docCommentsCommand } from "./doc-comments.ts"
+import { docDownloadCommand } from "./doc-download.ts"
 import { docFilesCommand } from "./doc-files.ts"
 import { docListCommand } from "./doc-list.ts"
 import { docPersonalCommand } from "./doc-personal.ts"
@@ -14,3 +16,5 @@ export const docCommand = new Command()
   .command("view", docViewCommand)
   .command("personal", docPersonalCommand)
   .command("files", docFilesCommand)
+  .command("comments", docCommentsCommand)
+  .command("download", docDownloadCommand)
