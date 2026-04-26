@@ -1,0 +1,16 @@
+import { Command } from "@cliffy/command"
+
+import { taskFilesCommand } from "./task-files.ts"
+import { taskListCommand } from "./task-list.ts"
+import { taskPersonalCommand } from "./task-personal.ts"
+import { taskViewCommand } from "./task-view.ts"
+
+export const taskCommand = new Command()
+  .description("Manage Nifty tasks")
+  .action(function () {
+    this.showHelp()
+  })
+  .command("list", taskListCommand)
+  .command("view", taskViewCommand)
+  .command("personal", taskPersonalCommand)
+  .command("files", taskFilesCommand)
