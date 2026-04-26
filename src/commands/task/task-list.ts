@@ -4,6 +4,11 @@ import type { TaskResponse } from "../../__codegen__/types.gen.ts"
 import { fetchAllItems, unwrapSdk } from "../../utils/api.ts"
 import { handleError, ValidationError } from "../../utils/errors.ts"
 import { printJson, printTable } from "../../utils/format.ts"
+import {
+  MemberCache,
+  prefetchMentions,
+  resolveMentions,
+} from "../../utils/mentions.ts"
 import { resolveProjectId } from "../project/project-resolve.ts"
 
 function parseArchivedFlag(value: string): "true" | "false" {
@@ -100,10 +105,24 @@ export const taskListCommand = new Command()
         return
       }
 
+      const cache = new MemberCache()
+      const names = tasks.map((t) => {
+        const v = pick(t, "name")
+        return typeof v === "string" ? v : undefined
+      })
+      await prefetchMentions(names, cache)
+
       printTable<TaskResponse>(tasks, [
         { header: "NICE_ID", get: (t) => stringifyValue(pick(t, "nice_id")) },
         { header: "ID", get: (t) => stringifyValue(pick(t, "id")) },
-        { header: "NAME", get: (t) => stringifyValue(pick(t, "name")) },
+        {
+          header: "NAME",
+          get: (t) => {
+            const raw = pick(t, "name")
+            const out = stringifyValue(raw)
+            return typeof raw === "string" ? resolveMentions(out, cache) : out
+          },
+        },
         {
           header: "STATUS",
           get: (t) => stringifyValue(pick(t, "task_group")),

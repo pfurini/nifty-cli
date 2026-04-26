@@ -6,6 +6,13 @@ import type {
 import { unwrapSdk } from "../../utils/api.ts"
 import { printJson, printTable, type TableColumn } from "../../utils/format.ts"
 import {
+  buildMembersMap,
+  collectMentionIds,
+  MemberCache,
+  prefetchMentions,
+  resolveMentions,
+} from "../../utils/mentions.ts"
+import {
   type AttachmentLike,
   type DownloadSummary,
   reportSummary,
@@ -48,16 +55,30 @@ export function previewText(value: unknown): string {
   return collapsed.slice(0, TEXT_PREVIEW_MAX) + "…"
 }
 
-export const COMMENT_TABLE_COLUMNS: readonly TableColumn<MessageResponse>[] = [
-  { header: "CREATED", get: (m) => formatDate(m.created_at) },
-  { header: "AUTHOR", get: (m) => m.author },
-  { header: "EDITED", get: (m) => (m.is_edited ? "yes" : "no") },
-  { header: "REPLIES", get: (m) => m.replies },
-  {
-    header: "TEXT",
-    get: (m) => previewText((m as Record<string, unknown>).text),
-  },
-]
+/**
+ * Build the comment table columns. Resolves `<@id>` mentions in the TEXT
+ * column via the supplied cache (which the caller is expected to pre-warm
+ * with `prefetchMentions`); pass `null` to skip resolution and render raw
+ * text — useful in tests that don't exercise the resolver.
+ */
+export function commentTableColumns(
+  cache: MemberCache | null,
+): readonly TableColumn<MessageResponse>[] {
+  return [
+    { header: "CREATED", get: (m) => formatDate(m.created_at) },
+    { header: "AUTHOR", get: (m) => m.author },
+    { header: "EDITED", get: (m) => (m.is_edited ? "yes" : "no") },
+    { header: "REPLIES", get: (m) => m.replies },
+    {
+      header: "TEXT",
+      get: (m) => {
+        const raw = (m as Record<string, unknown>).text
+        if (typeof raw !== "string" || cache === null) return previewText(raw)
+        return previewText(resolveMentions(raw, cache))
+      },
+    },
+  ]
+}
 
 /**
  * Defensive adapter for `GET /api/v1.0/messages`. The endpoint emits
@@ -124,6 +145,14 @@ export async function runComments(options: RunCommentsOptions): Promise<void> {
   const { messages } = extractMessagesPage(data)
   const filtered = filterComments(messages, options.includeSystem)
 
+  // Resolve `<@id>` mentions for both rendering and the JSON `members` sidecar.
+  // Done before the download branch so JSON output (which includes the map) is
+  // always populated, regardless of whether `--download` was passed.
+  const cache = new MemberCache()
+  const texts = filtered.map((m) => textOf(m))
+  await prefetchMentions(texts, cache)
+  const idsSeen = collectMentionIds(texts)
+
   let downloadSummary: DownloadSummary | undefined
   if (options.download) {
     downloadSummary = await downloadCommentAttachments(filtered, {
@@ -135,10 +164,12 @@ export async function runComments(options: RunCommentsOptions): Promise<void> {
   }
 
   if (options.json) {
+    const members = buildMembersMap(cache, idsSeen)
     if (downloadSummary) {
       printJson({
         items: filtered,
         hasMore: false,
+        members,
         download: {
           manifest_path: downloadSummary.manifestPath,
           total: downloadSummary.total,
@@ -150,7 +181,7 @@ export async function runComments(options: RunCommentsOptions): Promise<void> {
         },
       })
     } else {
-      printJson({ items: filtered, hasMore: false })
+      printJson({ items: filtered, hasMore: false, members })
     }
     return
   }
@@ -159,13 +190,18 @@ export async function runComments(options: RunCommentsOptions): Promise<void> {
     console.log("No comments found")
   } else {
     const ordered = filtered.slice().reverse()
-    printTable<MessageResponse>(ordered, COMMENT_TABLE_COLUMNS)
+    printTable<MessageResponse>(ordered, commentTableColumns(cache))
   }
 
   if (downloadSummary) {
     console.log()
     reportSummary(downloadSummary, false)
   }
+}
+
+function textOf(message: MessageResponse): string | undefined {
+  const value = (message as Record<string, unknown>).text
+  return typeof value === "string" ? value : undefined
 }
 
 interface DownloadCommentAttachmentsOptions {

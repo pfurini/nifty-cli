@@ -1,6 +1,7 @@
 import { userAgent } from "../../utils/api.ts"
 import { ApiResponseError, ValidationError } from "../../utils/errors.ts"
 import { printJson, printTable } from "../../utils/format.ts"
+import { runPool } from "../../utils/pool.ts"
 
 /**
  * Shape we accept from the file/comment listings. Covers `FileFullResponse`,
@@ -226,26 +227,6 @@ function copyArray(
 ): void {
   const v = src[key]
   if (Array.isArray(v) && v.length > 0) dst[key] = v.slice()
-}
-
-async function runPool<T, R>(
-  items: readonly T[],
-  n: number,
-  worker: (t: T) => Promise<R>,
-): Promise<R[]> {
-  const out: R[] = new Array(items.length)
-  let next = 0
-  const consume = async () => {
-    while (true) {
-      const i = next++
-      if (i >= items.length) return
-      out[i] = await worker(items[i])
-    }
-  }
-  await Promise.all(
-    Array.from({ length: Math.min(n, items.length) }, consume),
-  )
-  return out
 }
 
 async function ensureDir(path: string, mkdir: boolean): Promise<void> {

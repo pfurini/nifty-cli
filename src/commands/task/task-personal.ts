@@ -4,6 +4,11 @@ import type { TaskResponse } from "../../__codegen__/types.gen.ts"
 import { fetchAllItems, unwrapSdk } from "../../utils/api.ts"
 import { handleError } from "../../utils/errors.ts"
 import { printJson, printTable } from "../../utils/format.ts"
+import {
+  MemberCache,
+  prefetchMentions,
+  resolveMentions,
+} from "../../utils/mentions.ts"
 
 function pick(obj: TaskResponse, key: string): unknown {
   return (obj as Record<string, unknown>)[key]
@@ -66,9 +71,23 @@ export const taskPersonalCommand = new Command()
         return
       }
 
+      const cache = new MemberCache()
+      const names = tasks.map((t) => {
+        const v = pick(t, "name")
+        return typeof v === "string" ? v : undefined
+      })
+      await prefetchMentions(names, cache)
+
       printTable<TaskResponse>(tasks, [
         { header: "ID", get: (t) => stringifyValue(pick(t, "id")) },
-        { header: "NAME", get: (t) => stringifyValue(pick(t, "name")) },
+        {
+          header: "NAME",
+          get: (t) => {
+            const raw = pick(t, "name")
+            const out = stringifyValue(raw)
+            return typeof raw === "string" ? resolveMentions(out, cache) : out
+          },
+        },
         { header: "DUE", get: (t) => formatDate(pick(t, "due_date")) },
         {
           header: "COMPLETED",

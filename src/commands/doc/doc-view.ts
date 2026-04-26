@@ -3,6 +3,11 @@ import { documentsApiControllerGetDocument } from "../../__codegen__/sdk.gen.ts"
 import { unwrapSdk } from "../../utils/api.ts"
 import { handleError } from "../../utils/errors.ts"
 import { printJson, printViewKv, type ViewField } from "../../utils/format.ts"
+import {
+  MemberCache,
+  prefetchMentions,
+  resolveMentions,
+} from "../../utils/mentions.ts"
 
 const VIEW_FIELDS: readonly ViewField[] = [
   { label: "ID", path: "id" },
@@ -34,10 +39,62 @@ export async function runDocView(
   }
   printViewKv(doc, VIEW_FIELDS)
   if (options.body) {
+    const cache = new MemberCache()
+    const inserts = collectInsertStrings(doc.content)
+    await prefetchMentions(inserts, cache)
+    const resolved = resolveContentOps(doc.content, cache)
     console.log("")
     console.log("Body:")
-    console.log(JSON.stringify(doc.content, null, 2))
+    console.log(JSON.stringify(resolved, null, 2))
   }
+}
+
+/**
+ * Walk a Quill-style `content.ops[]` array and collect every string `insert`.
+ * Embedded inserts (image, video, etc.) are not strings and are skipped.
+ */
+function collectInsertStrings(content: unknown): string[] {
+  const ops = readOps(content)
+  if (!ops) return []
+  const out: string[] = []
+  for (const op of ops) {
+    if (
+      op && typeof op === "object" &&
+      typeof (op as { insert?: unknown }).insert === "string"
+    ) {
+      out.push((op as { insert: string }).insert)
+    }
+  }
+  return out
+}
+
+/**
+ * Substitute `<@id>` mentions inside string `insert` ops. Returns a shallow
+ * copy of `content` with a freshly cloned `ops` array; the input is never
+ * mutated so the JSON path keeps emitting the raw record.
+ */
+function resolveContentOps(content: unknown, cache: MemberCache): unknown {
+  const ops = readOps(content)
+  if (!ops) return content
+  const newOps = ops.map((op) => {
+    if (op && typeof op === "object") {
+      const insert = (op as { insert?: unknown }).insert
+      if (typeof insert === "string") {
+        return {
+          ...(op as Record<string, unknown>),
+          insert: resolveMentions(insert, cache),
+        }
+      }
+    }
+    return op
+  })
+  return { ...(content as Record<string, unknown>), ops: newOps }
+}
+
+function readOps(content: unknown): unknown[] | null {
+  if (!content || typeof content !== "object") return null
+  const ops = (content as { ops?: unknown }).ops
+  return Array.isArray(ops) ? ops : null
 }
 
 export const docViewCommand = new Command()
