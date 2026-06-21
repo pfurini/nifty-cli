@@ -52,8 +52,8 @@ Options:
 
 `--project` is required. Filters compose: `--taskgroup`, `--milestone`, `--member`, `--archived` and `--include-archived` can be combined.
 
-- `--archived true` returns *only* archived tasks.
-- `--archived false` returns *only* active tasks (the default behaviour).
+- `--archived true` returns _only_ archived tasks.
+- `--archived false` returns _only_ active tasks (the default behaviour).
 - `--include-archived` returns active **and** archived together (different semantics from `--archived`).
 
 The CLI auto-paginates internally — no `--limit` flag here.

@@ -8,12 +8,12 @@ Every download (or `--download`) writes a `manifest.json` into the output direct
 
 The manifest's `entries[]` array describes every attempted file with one of four kinds:
 
-| kind     | meaning                                                           |
-| -------- | ----------------------------------------------------------------- |
-| `binary` | A real file body — fetched and saved.                             |
-| `link`   | A link entry (URL bookmark in Nifty). See "Link policy" below.    |
-| `skipped`| Target file already exists with matching size; left untouched.    |
-| `error`  | Fetch failed; an `error` field carries the cause.                 |
+| kind      | meaning                                                        |
+| --------- | -------------------------------------------------------------- |
+| `binary`  | A real file body — fetched and saved.                          |
+| `link`    | A link entry (URL bookmark in Nifty). See "Link policy" below. |
+| `skipped` | Target file already exists with matching size; left untouched. |
+| `error`   | Fetch failed; an `error` field carries the cause.              |
 
 Each entry includes the original Nifty file id, the URL fetched (when applicable), the saved path (when applicable), the size, and any error.
 
@@ -21,11 +21,11 @@ Each entry includes the original Nifty file id, the URL fetched (when applicable
 
 Nifty distinguishes binary uploads from "link" attachments (URL bookmarks). The CLI supports three modes via mutually exclusive flags:
 
-| flag              | behaviour                                                                |
-| ----------------- | ------------------------------------------------------------------------ |
-| *(default)*       | **manifest-only**: link is recorded, body is not fetched.                |
-| `--include-links` | Save cached HTML for the link target as if it were a binary attachment.  |
-| `--no-links`      | Drop link attachments from the manifest entirely.                        |
+| flag              | behaviour                                                               |
+| ----------------- | ----------------------------------------------------------------------- |
+| _(default)_       | **manifest-only**: link is recorded, body is not fetched.               |
+| `--include-links` | Save cached HTML for the link target as if it were a binary attachment. |
+| `--no-links`      | Drop link attachments from the manifest entirely.                       |
 
 A file is classified as a link when `processed === null | undefined` on the entry (`processed: true | false` always means binary, regardless of name).
 
@@ -49,7 +49,7 @@ The CLI deliberately omits the bearer `Authorization` header when streaming a fi
 
 ## Combining commands for a complete export
 
-To pull *everything* attached to a task — direct attachments **and** comment attachments — run two commands into the same directory:
+To pull _everything_ attached to a task — direct attachments **and** comment attachments — run two commands into the same directory:
 
 ```bash
 nifty task download LXP-42 --output ./export/LXP-42 --mkdir --prefix-id

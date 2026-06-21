@@ -21,11 +21,11 @@ Mentions render as `@<name>`:
 
 Unresolved ids stay raw — they are **never silently dropped**. Examples of unresolved cases:
 
-| API status     | behaviour                                                  |
-| -------------- | ---------------------------------------------------------- |
-| 200            | Cached and rendered as `@<name>`                           |
-| 404            | Cached as null and rendered as the raw `<@id>`             |
-| 5xx / network  | Logged once per id, not cached, rendered as raw `<@id>`    |
+| API status    | behaviour                                               |
+| ------------- | ------------------------------------------------------- |
+| 200           | Cached and rendered as `@<name>`                        |
+| 404           | Cached as null and rendered as the raw `<@id>`          |
+| 5xx / network | Logged once per id, not cached, rendered as raw `<@id>` |
 
 ## JSON output
 
