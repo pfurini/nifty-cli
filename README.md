@@ -41,15 +41,15 @@ See [`docs/authentication.md`](docs/authentication.md) for the full auth model, 
 --account <slug>        Target account (overrides default; per-command)
 ```
 
-| variable                | purpose                                                              |
-| ----------------------- | -------------------------------------------------------------------- |
-| `NIFTY_DEBUG=1`         | Show full error details including stack traces                       |
-| `NIFTY_ACCESS_TOKEN`    | Bypass keyring/refresh and use this bearer token (CI escape hatch)   |
-| `NIFTY_ACCOUNT`         | Default account slug (overridden by `--account`)                     |
-| `NIFTY_CLIENT_ID`       | OAuth Client ID (used by `auth login --no-browser` in CI)            |
-| `NIFTY_CLIENT_SECRET`   | OAuth Client Secret                                                  |
-| `NIFTY_AUTHORIZE_URL`   | OAuth Authorize URL                                                  |
-| `NIFTY_REDIRECT_URI`    | OAuth Redirect URI                                                   |
+| variable              | purpose                                                            |
+| --------------------- | ------------------------------------------------------------------ |
+| `NIFTY_DEBUG=1`       | Show full error details including stack traces                     |
+| `NIFTY_ACCESS_TOKEN`  | Bypass keyring/refresh and use this bearer token (CI escape hatch) |
+| `NIFTY_ACCOUNT`       | Default account slug (overridden by `--account`)                   |
+| `NIFTY_CLIENT_ID`     | OAuth Client ID (used by `auth login --no-browser` in CI)          |
+| `NIFTY_CLIENT_SECRET` | OAuth Client Secret                                                |
+| `NIFTY_AUTHORIZE_URL` | OAuth Authorize URL                                                |
+| `NIFTY_REDIRECT_URI`  | OAuth Redirect URI                                                 |
 
 Account resolution precedence: `--account` flag → `NIFTY_ACCOUNT` env → `account` in `./nifty.toml` / `./.nifty.toml` → `account` in `~/.config/nifty/nifty.toml` → stored default account.
 
