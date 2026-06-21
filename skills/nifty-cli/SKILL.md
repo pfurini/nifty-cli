@@ -49,7 +49,7 @@ Account slugs are derived as `<email>@<team-slug>` when a workspace slug is avai
 Most commands accept either the long entity id **or** the short `nice_id`:
 
 - Project: `LXP` (regex `^[A-Z0-9]{2,5}$`)
-- Task: `LXP-42` (regex `^[A-Z0-9]{2,5}-\d+$`)
+- Task: `LXP-42` (regex `^[A-Z0-9]{2,5}-\d+$`) — subtask `nice_id`s resolve too (e.g. `LXP-99`).
 
 The CLI transparently resolves these. **Do not** roll your own ID resolution — pass the `nice_id` through.
 
@@ -58,7 +58,7 @@ The CLI transparently resolves these. **Do not** roll your own ID resolution —
 Most list / view commands accept `--json` for machine-readable output. The shape mirrors the Nifty API:
 
 - **Lists:** `{ items: [...], hasMore: false, ...sidecar }` — sidecar may include `members` (mention map) or `download` (manifest).
-- **Views:** the raw object.
+- **Views:** the raw object. `task view` may add additive sidecars: `parent` (raw parent record, when the task is a subtask) and `subtasks` (raw child records, when `total_subtasks > 0`).
 - **Downloads:** the manifest blob.
 
 Field names match the API verbatim. Pipe through `jq` for filtering.
@@ -110,8 +110,9 @@ nifty milestone view <id>
 nifty list list --project <id-or-nice-id>
 nifty list view <id>
 
-nifty task list --project <id-or-nice-id>
+nifty task list --project <id-or-nice-id> [--include-subtasks]
 nifty task view <id-or-nice-id>
+nifty task subtasks <parent-id-or-nice-id>
 nifty task personal
 nifty task files <task-id-or-nice-id>
 nifty task comments <task-id-or-nice-id>
