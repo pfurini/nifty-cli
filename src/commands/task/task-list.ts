@@ -3,7 +3,7 @@ import { taskApiControllerGetTasks } from "../../__codegen__/sdk.gen.ts"
 import type { TaskResponse } from "../../__codegen__/types.gen.ts"
 import { fetchAllItems, unwrapSdk } from "../../utils/api.ts"
 import { handleError, ValidationError } from "../../utils/errors.ts"
-import { printJson, printTable } from "../../utils/format.ts"
+import { printJson, printTable, type TableColumn } from "../../utils/format.ts"
 import {
   MemberCache,
   prefetchMentions,
@@ -53,6 +53,10 @@ export const taskListCommand = new Command()
     "Filter by archived state: true or false",
   )
   .option("--include-archived", "Include archived tasks alongside active ones")
+  .option(
+    "--include-subtasks",
+    "Include subtasks in the listing (off by default — flat parent-only list).",
+  )
   .option("--json", "Output raw JSON")
   .action(async (options) => {
     try {
@@ -61,6 +65,7 @@ export const taskListCommand = new Command()
         ? parseArchivedFlag(options.archived)
         : undefined
       const includeArchived = options.includeArchived ? "true" : undefined
+      const includeSubtasks = options.includeSubtasks ? "true" : undefined
 
       const tasks = await fetchAllItems<TaskResponse>(
         async (offset, limit) => {
@@ -80,6 +85,9 @@ export const taskListCommand = new Command()
                 ...(archived !== undefined ? { archived } : {}),
                 ...(includeArchived
                   ? { include_archived: includeArchived }
+                  : {}),
+                ...(includeSubtasks
+                  ? { include_subtasks: includeSubtasks }
                   : {}),
               },
             }),
@@ -112,9 +120,28 @@ export const taskListCommand = new Command()
       })
       await prefetchMentions(names, cache)
 
-      printTable<TaskResponse>(tasks, [
+      const byId = new Map<string, TaskResponse>()
+      for (const t of tasks) {
+        const id = pick(t, "id")
+        if (typeof id === "string") byId.set(id, t)
+      }
+      const parentNiceId = (t: TaskResponse): string => {
+        const parent = pick(t, "task")
+        if (typeof parent !== "string" || parent === "") return ""
+        const found = byId.get(parent)
+        if (!found) return parent
+        const nice = pick(found, "nice_id")
+        return typeof nice === "string" ? nice : parent
+      }
+
+      const columns: TableColumn<TaskResponse>[] = [
         { header: "NICE_ID", get: (t) => stringifyValue(pick(t, "nice_id")) },
         { header: "ID", get: (t) => stringifyValue(pick(t, "id")) },
+      ]
+      if (includeSubtasks) {
+        columns.push({ header: "PARENT", get: (t) => parentNiceId(t) })
+      }
+      columns.push(
         {
           header: "NAME",
           get: (t) => {
@@ -131,7 +158,9 @@ export const taskListCommand = new Command()
           header: "DUE",
           get: (t) => formatDate(pick(t, "due_date")),
         },
-      ])
+      )
+
+      printTable<TaskResponse>(tasks, columns)
     } catch (error) {
       handleError(error, "Failed to list tasks")
     }
